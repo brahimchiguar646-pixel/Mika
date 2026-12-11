@@ -405,12 +405,8 @@ class AndroidSelfCheck(context: Context, private val status: () -> SystemStatus)
         val flags = runCatching { app.getSystemService(DisplayManager::class.java).getDisplay(d.displayId)?.flags }.getOrNull()
         val own = flags?.let { it and ownFocusFlag() != 0 }
         val detail = "created ${d.width}x${d.height}, own focus " + when (own) { true -> "yes"; false -> "no"; null -> "unknown" }
-        focusShared = Build.VERSION.SDK_INT < DeviceFacts.OWN_FOCUS_SDK || own == false
-        return when {
-            Build.VERSION.SDK_INT < DeviceFacts.OWN_FOCUS_SDK -> CheckOutcome.partial("$detail (own focus needs Android 14)", Advice.FocusShared)
-            own == false -> CheckOutcome.partial(detail, Advice.FocusShared)
-            else -> CheckOutcome.pass(detail)
-        }
+        focusShared = VirtualDisplayFocusOutcome.sharesFocus(Build.VERSION.SDK_INT, own)
+        return VirtualDisplayFocusOutcome.outcome(Build.VERSION.SDK_INT, own, detail)
     }
 
     /** 安卓 14 起显示的「自己的焦点」标志;常量没公开,先按名字取,取不到用原版的值。 */

@@ -2,6 +2,7 @@ package com.wangzan101.mika.selfcheck
 
 import com.wangzan101.mika.core.selfcheck.Advice
 import com.wangzan101.mika.core.selfcheck.CheckOutcome
+import com.wangzan101.mika.core.selfcheck.DeviceFacts
 
 /**
  * 「主屏不受打扰」的结论。虚拟屏没有自己的焦点(安卓 14 以下,或系统没给这个标志)时,
@@ -15,4 +16,21 @@ internal object MainScreenOutcome {
         return if (focusShared) CheckOutcome.partial("$detail (virtual display has no own focus)", Advice.FocusShared)
         else CheckOutcome.fail(detail, Advice.MainScreenChanged)
     }
+}
+/** Clasifica el foco virtual sin dar por válida una lectura desconocida. */
+internal object VirtualDisplayFocusOutcome {
+    fun sharesFocus(sdk: Int, ownFocus: Boolean?): Boolean =
+        sdk < DeviceFacts.OWN_FOCUS_SDK || ownFocus != true
+
+    fun outcome(sdk: Int, ownFocus: Boolean?, detail: String): CheckOutcome =
+        when {
+            sdk < DeviceFacts.OWN_FOCUS_SDK ->
+                CheckOutcome.partial("$detail (own focus needs Android 14)", Advice.FocusShared)
+            ownFocus == false ->
+                CheckOutcome.partial(detail, Advice.FocusShared)
+            ownFocus == null ->
+                CheckOutcome.partial("$detail (own focus could not be verified)", Advice.FocusShared)
+            else ->
+                CheckOutcome.pass(detail)
+        }
 }

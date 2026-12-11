@@ -3,6 +3,7 @@ package com.wangzan101.mika.selfcheck
 import com.wangzan101.mika.core.selfcheck.Advice
 import com.wangzan101.mika.core.selfcheck.CheckStatus
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** 主屏不受打扰:虚拟屏没有自己的焦点时,主屏被动到是已知的系统限制,报部分支持而不是失败(#393、#80)。 */
@@ -23,5 +24,39 @@ class MainScreenOutcomeTest {
         val outcome = MainScreenOutcome.of(listOf("end"), focusShared = false, who = "Mika")
         assertEquals(CheckStatus.Fail, outcome.status)
         assertEquals(Advice.MainScreenChanged, outcome.advice)
+    }
+
+    @Test fun unknownOwnFocusIsPartialAndTreatedAsShared() {
+        val outcome = VirtualDisplayFocusOutcome.outcome(
+            34, null, "created, own focus unknown"
+        )
+        assertEquals(CheckStatus.Partial, outcome.status)
+        assertEquals(Advice.FocusShared, outcome.advice)
+        assertTrue(VirtualDisplayFocusOutcome.sharesFocus(34, null))
+    }
+
+    @Test fun missingOwnFocusIsPartial() {
+        val outcome = VirtualDisplayFocusOutcome.outcome(
+            34, false, "created, own focus no"
+        )
+        assertEquals(CheckStatus.Partial, outcome.status)
+        assertEquals(Advice.FocusShared, outcome.advice)
+    }
+
+    @Test fun confirmedOwnFocusPassesOnAndroid14() {
+        val outcome = VirtualDisplayFocusOutcome.outcome(
+            34, true, "created, own focus yes"
+        )
+        assertEquals(CheckStatus.Pass, outcome.status)
+        assertEquals(false, VirtualDisplayFocusOutcome.sharesFocus(34, true))
+    }
+
+    @Test fun olderAndroidCannotClaimIndependentFocus() {
+        val outcome = VirtualDisplayFocusOutcome.outcome(
+            33, true, "created, own focus yes"
+        )
+        assertEquals(CheckStatus.Partial, outcome.status)
+        assertEquals(Advice.FocusShared, outcome.advice)
+        assertTrue(VirtualDisplayFocusOutcome.sharesFocus(33, true))
     }
 }
