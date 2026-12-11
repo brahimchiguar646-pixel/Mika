@@ -1,0 +1,59 @@
+﻿name: Android CI
+
+on:
+  push:
+    branches:
+      - main
+      - "work/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Check Gradle
+        run: ./gradlew --version
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
+      - name: Android lint
+        run: ./gradlew lintDebug
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug
+
+      - name: Calculate APK SHA-256
+        run: |
+          find . -path "*/build/outputs/apk/*/*.apk" -type f -print0 | xargs -0 sha256sum > apk-sha256.txt
+          cat apk-sha256.txt
+
+      - name: Upload APK and reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: mika-debug-apk-and-reports
+          path: |
+            **/build/outputs/apk/**/*.apk
+            **/build/reports/lint-results-*
+            **/build/test-results/testDebugUnitTest/**
+            apk-sha256.txt
+          if-no-files-found: warn
